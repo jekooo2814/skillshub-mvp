@@ -8,52 +8,58 @@ MVP de 12 días para un registro open-source de skills/MCP con hosted control pl
 
 ## Piezas
 
-- `packages/cli`: `npx skillshub install <skill>`, `publish` y `fork`.
-- `packages/control-plane`: API mínima para registry, workspaces, owners/reviewers, API keys, versiones, rollback y billing.
-- `registry/`: manifiestos públicos firmados.
-- `db/schema.sql`: contrato Postgres para producción.
-- `docs/technical-spec.md`: especificación exacta y criterios de aceptación.
+- `apps/web`: UI Next.js.
+- `apps/api`: API REST con Fastify.
+- `apps/worker`: jobs y moderación.
+- `packages/cli`: CLI de instalación, fork y publicación.
+- `packages/core`: manifiesto, firma y verificación.
+- `infra`: Docker y despliegue.
 
-## Ejecutar
+## Desarrollo
 
 ```bash
-npm ci
-npm run lint
-npm test
-npm run build
-npm run dev:control-plane
-# en otra terminal
-npm run dev:cli -- install agentic-awesome-skills
+pnpm install
+pnpm dev
+pnpm build
+pnpm typecheck
+pnpm test
 ```
-
-El servidor MVP usa memoria para desarrollo. La migración a Postgres, OAuth/Stripe y KMS está especificada en `docs/technical-spec.md` y `db/schema.sql`.
 
 ## Ejemplos de la CLI
 
-Con el servidor local en marcha, instala una skill en `./skills`, crea una copia en `./my-skill` y publica la copia con otro nombre en el registro local.
+Con el servidor local en marcha, instala una skill en `./skills`, crea un manifiesto derivado en `./my-skill` y envía ese directorio a publicación con otro nombre en el registro local.
 
 ```bash
-npm run dev:cli -- install agentic-awesome-skills --workspace demo --dir ./skills
-npm run dev:cli -- fork agentic-awesome-skills --out ./my-skill
-npm run dev:cli -- publish ./my-skill --name my-skill
+pnpm skillshub install agentic-awesome-skills --workspace demo --dir ./skills
+pnpm skillshub fork agentic-awesome-skills --out ./my-skill
+pnpm skillshub publish ./my-skill --name my-skill
 ```
 
-Para consultar las opciones y el ejemplo de cada comando, añade `--help` después del nombre, por ejemplo `npm run dev:cli -- fork --help`.
+Limitaciones actuales del MVP:
 
-## Despliegue de un paso
+- `install` solo escribe el manifiesto (`skillshub.json`) y, si el manifiesto declara `entry`, un `README.md` generado con el nombre y la descripción del manifiesto; no descarga el contenido del `entry` ni el resto de archivos de la skill.
+- `fork` solo escribe el manifiesto derivado (`skillshub.json`) en el directorio destino; no copia el contenido de la skill original.
+- `publish` no completa la publicación: la skill queda en estado `pending` hasta que un maintainer la apruebe, aunque la CLI imprima `Published ...`.
 
-El `docker-compose.yml` exige explícitamente `DATABASE_URL`, `ENCRYPTION_KEY` y `STRIPE_SECRET_KEY`; no arranca como si el control plane en memoria fuera producción. Ejecuta `cp .env.example .env`, rellena los secretos con una base Postgres dedicada y ejecuta `docker compose up --build -d`.
+Para consultar todos los comandos y opciones disponibles, ejecuta `pnpm skillshub --help`.
 
-## Sponsors / Support
+## Despliegue
 
-Apoya el proyecto desde GitHub Sponsors: [@zarzmra](https://github.com/sponsors/zarzmra) o desde la [lista de deseos de Amazon](https://www.amazon.com.mx/hz/wishlist/ls/2IR9SKRCKU7UO). Modelo Open Core en [`docs/monetization.md`](docs/monetization.md).
+- **Vercel:** https://skillshub-mvp.vercel.app — landing y página de la demo en vivo (hosting gratuito de la UI).
+- **Render:** API desplegada en el plan gratuito de Render. Como el plan gratuito se apaga por inactividad, la primera petición puede tardar unos segundos mientras arranca.
+- **Neon:** PostgreSQL serverless en el plan gratuito para la base de datos de producción.
+
+## Sponsors
+
+El plan gratuito es lo que hace posible que SkillsHub funcione sin coste. Si tu empresa quiere patrocinar el alojamiento o aparecer en la página principal, abre un issue en el repo.
 
 ```mermaid
 flowchart LR
-  Usuario --> CLI --> ControlPlane[Control plane] --> Registry
-  ControlPlane --> DB[(Postgres)]
+    Autor -->|publica y firma| SkillsHub
+    SkillsHub -->|aprobación de maintainer| Registro
+    Registro -->|instala| Usuario
 ```
 
-## Gratis vs Pro/Cloud
+## Gratis para la comunidad
 
-Gratis $0: CLI local y registry público. Pro/Cloud sugerido: Founding $99/mes, Business $499/mes, con sync, equipos, analíticas y marketplace premium. Checkout no activo; apoyo en [GitHub Sponsors](https://github.com/sponsors/zarzmra). Detalle en [`docs/landing.md`](docs/landing.md), lanzamiento en [`docs/launch-kit.md`](docs/launch-kit.md), analítica en [`docs/analytics.md`](docs/analytics.md).
+SkillsHub está pensado para ser gratuito: el registro, la instalación y el fork de skills no cuestan nada. El hosting de la demo usa planes gratuitos para que cualquiera pueda probarla sin pagar.
