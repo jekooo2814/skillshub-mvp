@@ -8,24 +8,29 @@ MVP de 12 días para un registro open-source de skills/MCP con hosted control pl
 
 ## Piezas
 
-- `packages/control-plane`: API, cola de moderación y aprobación de maintainers.
-- `packages/cli`: instalación, fork y publicación de skills.
-- `packages/core`: manifiesto, firma y verificación.
-- `apps/web`: UI.
-- `apps/worker`: jobs de moderación.
+- `packages/cli`: `npx skillshub install <skill>`, `publish` y `fork`.
+- `packages/control-plane`: API mínima para registry, workspaces, owners/reviewers, API keys, versiones, rollback y billing.
+- `registry/`: manifiestos públicos firmados.
+- `db/schema.sql`: contrato Postgres para producción.
+- `docs/technical-spec.md`: especificación exacta y criterios de aceptación.
 
 ## Ejecutar
 
 ```bash
 npm ci
-npm run build
-npm run dev
+npm run lint
 npm test
+npm run build
+npm run dev:control-plane
+# en otra terminal
+npm run dev:cli -- install agentic-awesome-skills
 ```
+
+El servidor MVP usa memoria para desarrollo. La migración a Postgres, OAuth/Stripe y KMS está especificada en `docs/technical-spec.md` y `db/schema.sql`.
 
 ## Ejemplos de la CLI
 
-Con el servidor local en marcha, instala una skill en `./skills`, crea un manifiesto derivado en `./my-skill` y envía ese directorio a publicación con otro nombre en el registro local.
+Con el servidor local en marcha, guarda el manifiesto de una skill en `./skills`, genera un manifiesto derivado en `./my-skill` y envía ese directorio a publicación con otro nombre en el registro local.
 
 ```bash
 npm run dev:cli -- install agentic-awesome-skills --workspace demo --dir ./skills
@@ -43,26 +48,18 @@ Para consultar todos los comandos y opciones disponibles, añade `--help` al com
 
 ## Despliegue de un paso
 
-```bash
-docker compose up --build
-```
-
-Esto levanta la API, el worker y la base de datos para probar el MVP en local sin configurar cada pieza por separado.
+El `docker-compose.yml` exige explícitamente `DATABASE_URL`, `ENCRYPTION_KEY` y `STRIPE_SECRET_KEY`; no arranca como si el control plane en memoria fuera producción. Ejecuta `cp .env.example .env`, rellena los secretos con una base Postgres dedicada y ejecuta `docker compose up --build -d`.
 
 ## Sponsors / Support
 
-SkillsHub es open source. Puedes apoyar el proyecto a través de GitHub Sponsors o abriendo un issue con ideas, errores o propuestas de skills para el registro.
+Apoya el proyecto desde GitHub Sponsors: [@zarzmra](https://github.com/sponsors/zarzmra) o desde la [lista de deseos de Amazon](https://www.amazon.com.mx/hz/wishlist/ls/2IR9SKRCKU7UO). Modelo Open Core en [`docs/monetization.md`](docs/monetization.md).
 
 ```mermaid
 flowchart LR
-    Usuario --> CLI
-    CLI --> ControlPlane["Control plane"]
-    ControlPlane --> Cola["Cola de moderación"]
-    Cola --> Maintainer["Aprobación de maintainer"]
-    Maintainer --> Registro
+  Usuario --> CLI --> ControlPlane[Control plane] --> Registry
+  ControlPlane --> DB[(Postgres)]
 ```
 
-## Gratis vs Pro
+## Gratis vs Pro/Cloud
 
-- **Gratis:** registro público, instalación y fork de skills.
-- **Pro:** workspaces privados, aprobación prioritaria y soporte.
+Gratis $0: CLI local y registry público. Pro/Cloud sugerido: Founding $99/mes, Business $499/mes, con sync, equipos, analíticas y marketplace premium. Checkout no activo; apoyo en [GitHub Sponsors](https://github.com/sponsors/zarzmra). Detalle en [`docs/landing.md`](docs/landing.md), lanzamiento en [`docs/launch-kit.md`](docs/launch-kit.md), analítica en [`docs/analytics.md`](docs/analytics.md).
